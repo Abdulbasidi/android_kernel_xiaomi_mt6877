@@ -127,6 +127,11 @@
 
 #define MAX(a, b) ((a) >= (b) ? (a) : (b))
 
+#ifndef CONFIG_ZSMALLOC_CHAIN_SIZE
+/* stock ZSMALLOC is disabled (OPLUS hybrid zsmalloc owns zram), use its default */
+#define CONFIG_ZSMALLOC_CHAIN_SIZE 8
+#endif
+
 #define ZS_MAX_PAGES_PER_ZSPAGE	(_AC(CONFIG_ZSMALLOC_CHAIN_SIZE, UL))
 
 /* ZS_MIN_ALLOC_SIZE must be multiple of ZS_ALIGN */
