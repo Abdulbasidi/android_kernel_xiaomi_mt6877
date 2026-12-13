@@ -14,6 +14,14 @@ config HYBRIDSWAP_ZRAM
 
 	  See Documentation/admin-guide/blockdev/zram.rst for more information.
 
+config HYBRIDSWAP_ZRAM_FORCE_8G
+	bool "Force zram0 to 8 GiB on first initialization"
+	depends on HYBRIDSWAP_ZRAM
+	default n
+	help
+	  Allocate an 8 GiB zram0 device on the first disksize write.
+	  This lets early Android init create the intended capacity before
+	  activating swap; later resize attempts are not safe once swap is live.
 config HYBRIDSWAP_ZRAM_WRITEBACK
        bool "Write back incompressible or idle page to backing device"
        depends on HYBRIDSWAP_ZRAM

@@ -48,6 +48,8 @@ jobs:
             -d KUNIT \
             -d DYNAMIC_DEBUG \
             -d DYNAMIC_DEBUG_CORE \
+            -d MTK_SCHED_EXTENSION \
+            -e HYBRIDSWAP_ZRAM_FORCE_8G \
             -e ARM64_MODULE_PLTS
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
           echo '--- effective config ---'
@@ -57,6 +59,7 @@ jobs:
           grep -E '^CONFIG_(HYBRID_ZSMALLOC|HYBRIDSWAP|HYBRIDSWAP_ZRAM|HYBRIDSWAP_SWAPD|HYBRIDSWAP_CORE|ZRAM)=' out/.config || true
           grep -q '^CONFIG_HYBRID_ZSMALLOC=y' out/.config || { echo 'FATAL: HYBRID_ZSMALLOC is not enabled'; exit 1; }
           grep -q '^CONFIG_HYBRIDSWAP_ZRAM=y' out/.config || { echo 'FATAL: HYBRIDSWAP_ZRAM is not enabled'; exit 1; }
+          grep -q '^CONFIG_HYBRIDSWAP_ZRAM_FORCE_8G=y' out/.config || { echo 'FATAL: zram0 must be forced to 8 GiB at first init'; exit 1; }
           grep -q '^CONFIG_HYBRIDSWAP=y' out/.config || { echo 'FATAL: HYBRIDSWAP is not enabled'; exit 1; }
           grep -q '^CONFIG_HYBRIDSWAP_SWAPD=y' out/.config || { echo 'FATAL: HYBRIDSWAP_SWAPD is not enabled'; exit 1; }
           grep -q '^CONFIG_HYBRIDSWAP_CORE=y' out/.config || { echo 'FATAL: HYBRIDSWAP_CORE is not enabled'; exit 1; }
@@ -64,6 +67,7 @@ jobs:
           echo '--- sukisu config ---'
           grep -E '^CONFIG_(KSU|KSU_MANUAL_SU|KSU_DEBUG|KPM)=' out/.config || true
           grep -q '^CONFIG_KSU=y' out/.config || { echo 'FATAL: KSU is not enabled'; exit 1; }
+          grep -q '# CONFIG_MTK_SCHED_EXTENSION is not set' out/.config || { echo 'FATAL: stale MTK scheduler extension must remain disabled for this 6.6 tree'; exit 1; }
           echo '--- vendor module ABI config (must match stock 2.6.1) ---'
           grep -E '^CONFIG_(STACKTRACE_BUILD_ID|JUMP_LABEL|KPROBES|KUNIT|MODULE_SIG|MODULE_SIG_PROTECT|DYNAMIC_DEBUG|DYNAMIC_DEBUG_CORE|KVM|CONSTRUCTORS|MODULES_TREE_LOOKUP|PERF_EVENTS|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|FTRACE_MCOUNT_RECORD|BPF_EVENTS|MODULE_UNLOAD|MODVERSIONS|MODULES|ARM64_MODULE_PLTS|CFI_CLANG)=' out/.config || true
           for sym in STACKTRACE_BUILD_ID JUMP_LABEL KPROBES KUNIT MODULE_SIG MODULE_SIG_PROTECT DYNAMIC_DEBUG DYNAMIC_DEBUG_CORE KVM CONSTRUCTORS LIVEPATCH PRINTK_INDEX FUNCTION_ERROR_INJECTION MITIGATION_ITS DEBUG_INFO_BTF_MODULES ARCH_USES_CFI_TRAPS HAVE_STATIC_CALL_INLINE; do

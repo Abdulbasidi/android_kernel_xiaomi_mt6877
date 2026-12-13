@@ -2039,6 +2039,13 @@ static ssize_t disksize_store(struct device *dev,
 		goto out_unlock;
 	}
 
+#ifdef CONFIG_HYBRIDSWAP_ZRAM_FORCE_8G
+	if (!strcmp(zram->disk->disk_name, "zram0")) {
+		pr_info("forcing zram0 disksize to 8 GiB on first init\n");
+		disksize = 8ULL << 30;
+	}
+#endif
+
 	disksize = PAGE_ALIGN(disksize);
 	if (!zram_meta_alloc(zram, disksize)) {
 		err = -ENOMEM;
