@@ -49,6 +49,7 @@ jobs:
             -d DYNAMIC_DEBUG \
             -d DYNAMIC_DEBUG_CORE \
             -d MTK_SCHED_EXTENSION \
+            -d PINCTRL_MT6795 \
             -e MTK_RUBY_SCHED_PREFER -e MTK_RUBY_BIG_TASK_ROTATION \
             -e MTK_RUBY_SCHED_LB_ENHANCEMENT -e MTK_RUBY_SCHED_INTEROP \
             -e MTK_RUBY_IDLE_BALANCE_ENHANCEMENT \
