@@ -32,7 +32,7 @@ jobs:
       - name: Configure (ThinLTO, no debug info, no CFI/SCS)
         run: |
           export PATH="$RUNNER_TEMP/clang/bin:$PATH"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 LOCALVERSION=-RubyX ruby_defconfig
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 ruby_defconfig
           scripts/config --file out/.config \
             -d LTO_NONE -e LTO_CLANG_THIN \
             -d DEBUG_INFO -e DEBUG_INFO_NONE \
@@ -41,7 +41,7 @@ jobs:
             -d SHADOW_CALL_STACK \
             -d CFI_CLANG \
             -e ARM64_MODULE_PLTS
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 LOCALVERSION=-RubyX olddefconfig
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
           echo '--- effective config ---'
           grep -E '^CONFIG_(LTO|LTO_CLANG|LTO_CLANG_THIN|LTO_NONE|RELOCATABLE|RANDOMIZE_BASE|SHADOW_CALL_STACK|CFI_CLANG|DEBUG_INFO|DEBUG_INFO_NONE|ARM64_MODULE_PLTS|KERNEL_GZIP)=' out/.config || true
           grep -q '^CONFIG_LTO_CLANG_THIN=y' out/.config || { echo 'FATAL: LTO_CLANG_THIN is not enabled'; exit 1; }
@@ -49,13 +49,13 @@ jobs:
       - name: Build dtbs (fast fail)
         run: |
           export PATH="$RUNNER_TEMP/clang/bin:$PATH"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 LOCALVERSION=-RubyX dtbs
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 dtbs
           ls -lh out/arch/arm64/boot/dts/mediatek/*.dtb out/arch/arm64/boot/dts/mediatek/*.dtbo || true
 
       - name: Build Image.gz
         run: |
           export PATH="$RUNNER_TEMP/clang/bin:$PATH"
-          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 LOCALVERSION=-RubyX Image.gz
+          make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 Image.gz
           ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz
           python3 - <<'PY'
           import struct
@@ -134,7 +134,7 @@ jobs:
           tag_name: cos17-${{ github.run_number }}
           name: ruby 6.6.143 COS17 build ${{ github.run_number }}
           body: |
-            Kernel: 6.6.143 + LOCALVERSION=-RubyX
+            Kernel: 6.6.143 RubyX
             Tree: lineage-24.0 + cos17-dtb branch
             Toolchain: AOSP clang r510928
 

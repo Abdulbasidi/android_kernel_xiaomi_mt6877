@@ -2229,6 +2229,8 @@ static int gf_probe(struct spi_device *spi)
 	/* Initialize the driver data */
 	gf_dev->spi = spi;
 	spi_set_drvdata(spi, gf_dev);
+	/* The FPC platform driver shares this SPI device and may probe first. */
+	spi_fingerprint = spi;
 
 	/* setup SPI parameters */
 	/* CPOL=CPHA=0, speed 1MHz */

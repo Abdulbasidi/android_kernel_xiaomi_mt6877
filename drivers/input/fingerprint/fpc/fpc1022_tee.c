@@ -597,7 +597,8 @@ static int fpc1022_platform_probe(struct platform_device *pldev)
 
 	//workaround to solve two spi device
 	if (spi_fingerprint == NULL) {
-		pr_notice("%s spi device is NULL,cannot do spi transfer\n", __func__);
+		pr_notice("%s spi device is NULL, defer probe\n", __func__);
+		ret = -EPROBE_DEFER;
 		goto err_fpc1022_malloc;
 	} else {
 		fpc1022->spi = spi_fingerprint;

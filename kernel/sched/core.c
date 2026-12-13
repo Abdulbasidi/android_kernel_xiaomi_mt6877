@@ -7270,7 +7270,8 @@ void rt_mutex_setprio(struct task_struct *p, struct task_struct *pi_task)
 	 */
 	rq = __task_rq_lock(p, &rf);
 	update_rq_clock(rq);
-	if (unlikely(is_turbo_task(p) && fair_policy(p->policy))) {
+	if (unlikely(is_turbo_task(p) && fair_policy(p->policy) &&
+		     !rt_prio(p->prio) && !dl_prio(p->prio))) {
 		int nice = p->nice_backup;
 
 		if (!pi_task) {
