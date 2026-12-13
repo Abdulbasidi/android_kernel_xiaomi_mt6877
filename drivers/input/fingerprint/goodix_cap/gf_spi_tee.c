@@ -293,10 +293,10 @@ static int gf_get_gpio_dts_info(struct gf_device *gf_dev)
 	gf_dev->pins_irq =
 	    pinctrl_lookup_state(gf_dev->pinctrl_gpios, "default");
 	if (IS_ERR(gf_dev->pins_irq)) {
-		ret = PTR_ERR(gf_dev->pins_irq);
-		gf_debug(ERR_LOG, "%s can't find fingerprint pinctrl irq\n",
-			 __func__);
-		return ret;
+		gf_debug(ERR_LOG,
+			 "%s pinctrl state 'default' missing (%ld), continue\n",
+			 __func__, PTR_ERR(gf_dev->pins_irq));
+		gf_dev->pins_irq = NULL;
 	}
 
 	gf_debug(ERR_LOG, "[gf][goodix_test] %s goodix_irq found\n", __func__);
