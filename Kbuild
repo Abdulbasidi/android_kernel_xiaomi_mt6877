@@ -83,6 +83,7 @@ obj-y			+= $(ARCH_CORE)
 obj-y			+= kernel/
 obj-y			+= certs/
 obj-y			+= mm/
+obj-y			+= vendor/oplus/kernel/mm/
 obj-y			+= fs/
 obj-y			+= ipc/
 obj-y			+= security/

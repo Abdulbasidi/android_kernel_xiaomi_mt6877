@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# OPLUS memory management extensions (hybridswap / zram / zsmalloc)
+
+source "vendor/oplus/kernel/mm/hybridswap_zram/Kconfig"

@@ -45,6 +45,14 @@ jobs:
           echo '--- effective config ---'
           grep -E '^CONFIG_(LTO|LTO_CLANG|LTO_CLANG_THIN|LTO_NONE|RELOCATABLE|RANDOMIZE_BASE|SHADOW_CALL_STACK|CFI_CLANG|DEBUG_INFO|DEBUG_INFO_NONE|ARM64_MODULE_PLTS|KERNEL_GZIP)=' out/.config || true
           grep -q '^CONFIG_LTO_CLANG_THIN=y' out/.config || { echo 'FATAL: LTO_CLANG_THIN is not enabled'; exit 1; }
+          echo '--- oplus hybridswap config ---'
+          grep -E '^CONFIG_(HYBRID_ZSMALLOC|HYBRIDSWAP|HYBRIDSWAP_ZRAM|HYBRIDSWAP_SWAPD|HYBRIDSWAP_CORE|ZRAM)=' out/.config || true
+          grep -q '^CONFIG_HYBRID_ZSMALLOC=y' out/.config || { echo 'FATAL: HYBRID_ZSMALLOC is not enabled'; exit 1; }
+          grep -q '^CONFIG_HYBRIDSWAP_ZRAM=y' out/.config || { echo 'FATAL: HYBRIDSWAP_ZRAM is not enabled'; exit 1; }
+          grep -q '^CONFIG_HYBRIDSWAP=y' out/.config || { echo 'FATAL: HYBRIDSWAP is not enabled'; exit 1; }
+          grep -q '^CONFIG_HYBRIDSWAP_SWAPD=y' out/.config || { echo 'FATAL: HYBRIDSWAP_SWAPD is not enabled'; exit 1; }
+          grep -q '^CONFIG_HYBRIDSWAP_CORE=y' out/.config || { echo 'FATAL: HYBRIDSWAP_CORE is not enabled'; exit 1; }
+          if grep -q '^CONFIG_ZRAM=' out/.config; then echo 'FATAL: stock ZRAM is still enabled'; exit 1; fi
 
       - name: Build dtbs (fast fail)
         run: |
