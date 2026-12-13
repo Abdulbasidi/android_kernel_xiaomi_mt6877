@@ -48,7 +48,10 @@ jobs:
             -d KUNIT \
             -d DYNAMIC_DEBUG \
             -d DYNAMIC_DEBUG_CORE \
-            -e MTK_SCHED_EXTENSION \
+            -d MTK_SCHED_EXTENSION \
+            -e MTK_RUBY_SCHED_PREFER -e MTK_RUBY_BIG_TASK_ROTATION \
+            -e MTK_RUBY_SCHED_LB_ENHANCEMENT -e MTK_RUBY_SCHED_INTEROP \
+            -e MTK_RUBY_IDLE_BALANCE_ENHANCEMENT \
             -e HYBRIDSWAP_ZRAM_FORCE_8G \
             -e ARM64_MODULE_PLTS
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
@@ -67,7 +70,10 @@ jobs:
           echo '--- sukisu config ---'
           grep -E '^CONFIG_(KSU|KSU_MANUAL_SU|KSU_DEBUG|KPM)=' out/.config || true
           grep -q '^CONFIG_KSU=y' out/.config || { echo 'FATAL: KSU is not enabled'; exit 1; }
-          grep -q '^CONFIG_MTK_SCHED_EXTENSION=y' out/.config || { echo 'FATAL: MTK scheduler extension must be enabled'; exit 1; }
+          grep -q '# CONFIG_MTK_SCHED_EXTENSION is not set' out/.config || { echo 'FATAL: legacy scheduler conflicts with the Ruby 6.6 implementation'; exit 1; }
+          for sym in MTK_RUBY_SCHED_PREFER MTK_RUBY_BIG_TASK_ROTATION MTK_RUBY_SCHED_LB_ENHANCEMENT MTK_RUBY_SCHED_INTEROP MTK_RUBY_IDLE_BALANCE_ENHANCEMENT; do
+            grep -q "^CONFIG_${sym}=y" out/.config || { echo "FATAL: ${sym} must be enabled"; exit 1; }
+          done
           echo '--- vendor module ABI config (must match stock 2.6.1) ---'
           grep -E '^CONFIG_(STACKTRACE_BUILD_ID|JUMP_LABEL|KPROBES|KUNIT|MODULE_SIG|MODULE_SIG_PROTECT|DYNAMIC_DEBUG|DYNAMIC_DEBUG_CORE|KVM|CONSTRUCTORS|MODULES_TREE_LOOKUP|PERF_EVENTS|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|FTRACE_MCOUNT_RECORD|BPF_EVENTS|MODULE_UNLOAD|MODVERSIONS|MODULES|ARM64_MODULE_PLTS|CFI_CLANG)=' out/.config || true
           for sym in STACKTRACE_BUILD_ID JUMP_LABEL KPROBES KUNIT MODULE_SIG MODULE_SIG_PROTECT DYNAMIC_DEBUG DYNAMIC_DEBUG_CORE KVM CONSTRUCTORS LIVEPATCH PRINTK_INDEX FUNCTION_ERROR_INJECTION MITIGATION_ITS DEBUG_INFO_BTF_MODULES ARCH_USES_CFI_TRAPS HAVE_STATIC_CALL_INLINE; do
