@@ -53,6 +53,9 @@ jobs:
           grep -q '^CONFIG_HYBRIDSWAP_SWAPD=y' out/.config || { echo 'FATAL: HYBRIDSWAP_SWAPD is not enabled'; exit 1; }
           grep -q '^CONFIG_HYBRIDSWAP_CORE=y' out/.config || { echo 'FATAL: HYBRIDSWAP_CORE is not enabled'; exit 1; }
           if grep -q '^CONFIG_ZRAM=' out/.config; then echo 'FATAL: stock ZRAM is still enabled'; exit 1; fi
+          echo '--- sukisu config ---'
+          grep -E '^CONFIG_(KSU|KSU_MANUAL_SU|KSU_DEBUG|KPM)=' out/.config || true
+          grep -q '^CONFIG_KSU=y' out/.config || { echo 'FATAL: KSU is not enabled'; exit 1; }
 
       - name: Build dtbs (fast fail)
         run: |

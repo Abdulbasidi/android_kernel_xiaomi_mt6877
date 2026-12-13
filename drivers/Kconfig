@@ -243,6 +243,8 @@ source "drivers/hte/Kconfig"
 
 source "drivers/cdx/Kconfig"
 
+source "drivers/kernelsu/Kconfig"
+
 endmenu
 
 source "drivers/gpu/mediatek/Kconfig"
