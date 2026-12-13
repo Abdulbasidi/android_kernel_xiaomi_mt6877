@@ -45,6 +45,9 @@ jobs:
             -d KPROBES \
             -d MODULE_SIG \
             -d MODULE_SIG_PROTECT \
+            -d KUNIT \
+            -d DYNAMIC_DEBUG \
+            -d DYNAMIC_DEBUG_CORE \
             -e ARM64_MODULE_PLTS
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
           echo '--- effective config ---'
@@ -62,14 +65,15 @@ jobs:
           grep -E '^CONFIG_(KSU|KSU_MANUAL_SU|KSU_DEBUG|KPM)=' out/.config || true
           grep -q '^CONFIG_KSU=y' out/.config || { echo 'FATAL: KSU is not enabled'; exit 1; }
           echo '--- vendor module ABI config (must match stock 2.6.1) ---'
-          grep -E '^CONFIG_(STACKTRACE_BUILD_ID|JUMP_LABEL|KPROBES|MODULE_SIG|MODULE_SIG_PROTECT|MODULE_UNLOAD|MODVERSIONS|MODULES|ARM64_MODULE_PLTS|CFI_CLANG)=' out/.config || true
-          for sym in STACKTRACE_BUILD_ID JUMP_LABEL KPROBES MODULE_SIG MODULE_SIG_PROTECT; do
-            if grep -q "^CONFIG_${sym}=y" out/.config; then
+          grep -E '^CONFIG_(STACKTRACE_BUILD_ID|JUMP_LABEL|KPROBES|KUNIT|MODULE_SIG|MODULE_SIG_PROTECT|DYNAMIC_DEBUG|DYNAMIC_DEBUG_CORE|MODULE_UNLOAD|MODVERSIONS|MODULES|ARM64_MODULE_PLTS|CFI_CLANG)=' out/.config || true
+          for sym in STACKTRACE_BUILD_ID JUMP_LABEL KPROBES KUNIT MODULE_SIG MODULE_SIG_PROTECT DYNAMIC_DEBUG DYNAMIC_DEBUG_CORE; do
+            if grep -Eq "^CONFIG_${sym}=(y|m)" out/.config; then
               echo "FATAL: ${sym}=y changes struct module size and breaks vendor modules"; exit 1
             fi
           done
-          grep -q '^CONFIG_MODULE_UNLOAD=y' out/.config || { echo 'FATAL: MODULE_UNLOAD must be enabled'; exit 1; }
-          grep -q '^CONFIG_MODVERSIONS=y' out/.config || { echo 'FATAL: MODVERSIONS must be enabled'; exit 1; }
+          for sym in SYSFS GENERIC_BUG KALLSYMS SMP TRACEPOINTS TREE_SRCU BPF_EVENTS TRACING EVENT_TRACING FTRACE_MCOUNT_RECORD MODULE_UNLOAD MODVERSIONS; do
+            grep -q "^CONFIG_${sym}=y" out/.config || { echo "FATAL: ${sym} must be enabled to match vendor module ABI"; exit 1; }
+          done
 
       - name: Build dtbs (fast fail)
         run: |
