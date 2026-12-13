@@ -205,15 +205,20 @@ int read_trylock_n_irqsave(rwlock_t *lock,
 	return locked;
 }
 
-int raw_spin_trylock_n_irqsave(raw_spinlock_t *lock,
+int raw_spin_rq_trylock_n_irqsave(struct rq *rq,
 		unsigned long *flags, struct seq_file *m, char *msg)
 {
+	raw_spinlock_t *lock = __rq_lockp(rq);
 	int locked, trylock_cnt = 0;
 
 	do {
-		locked = raw_spin_trylock_irqsave(lock, *flags);
+		local_irq_save(*flags);
+		locked = raw_spin_rq_trylock(rq);
 		trylock_cnt++;
-		mdelay(10);
+		if (!locked) {
+			local_irq_restore(*flags);
+			mdelay(10);
+		}
 	} while ((!locked) && (trylock_cnt < TRYLOCK_NUM));
 
 	if (!locked) {
@@ -389,7 +394,7 @@ void print_cfs_rq_at_AEE(struct seq_file *m, int cpu, struct cfs_rq *cfs_rq)
 	SEQ_printf_at_AEE(m, "  .%-30s: %lu\n", "exec_clock",
 			SPLIT_NS(cfs_rq->exec_clock));
 
-	locked = raw_spin_trylock_n_irqsave(&rq->lock,
+	locked = raw_spin_rq_trylock_n_irqsave(rq,
 			&flags, m, "print_cfs_rq_at_AEE");
 	if (rb_first_cached(&cfs_rq->tasks_timeline))
 		MIN_vruntime = (__pick_first_entity(cfs_rq))->vruntime;
@@ -399,7 +404,7 @@ void print_cfs_rq_at_AEE(struct seq_file *m, int cpu, struct cfs_rq *cfs_rq)
 	min_vruntime = cfs_rq->min_vruntime;
 	rq0_min_vruntime = cpu_rq(0)->cfs.min_vruntime;
 	if (locked)
-		raw_spin_unlock_irqrestore(&rq->lock, flags);
+		raw_spin_rq_unlock_irqrestore(rq, flags);
 	SEQ_printf_at_AEE(m, "  .%-30s: %lu\n", "MIN_vruntime",
 			SPLIT_NS(MIN_vruntime));
 	SEQ_printf_at_AEE(m, "  .%-30s: %lu\n", "min_vruntime",

@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 #include "sched.h"
+#include "eas_plus.h"
 #include <trace/events/sched.h>
 #ifdef CONFIG_MTK_TASK_TURBO
 #include <mt-plat/turbo_common.h>
@@ -30,28 +31,27 @@ migrate_running_task(int dst_cpu, struct task_struct *p, struct rq *src_rq)
 	int src_cpu = cpu_of(src_rq);
 
 	/* now we have a candidate */
-	raw_spin_lock_irqsave(&src_rq->lock, flags);
+	raw_spin_rq_lock_irqsave(src_rq, flags);
 	if (!src_rq->active_balance &&
-			(task_rq(p) == src_rq) && p->state != TASK_DEAD) {
+			(task_rq(p) == src_rq) && p->__state != TASK_DEAD) {
 		get_task_struct(p);
 		src_rq->push_cpu = dst_cpu;
 		per_cpu(migrate_task, src_cpu) = p;
-		trace_sched_migrate(p, cpu_of(src_rq), src_rq->push_cpu,
-				MIGR_IDLE_RUNNING);
+		trace_sched_migrate_task(p, src_rq->push_cpu);
 		src_rq->active_balance = MIGR_IDLE_RUNNING; /* idle pull */
 		force = 1;
 	}
-	raw_spin_unlock_irqrestore(&src_rq->lock, flags);
+	raw_spin_rq_unlock_irqrestore(src_rq, flags);
 	if (force) {
 		if (!stop_one_cpu_nowait(cpu_of(src_rq),
 					idle_pull_cpu_stop,
 					src_rq, &src_rq->active_balance_work)) {
 			put_task_struct(p); /* out of rq->lock */
-			raw_spin_lock_irqsave(&src_rq->lock, flags);
+			raw_spin_rq_lock_irqsave(src_rq, flags);
 			src_rq->active_balance = 0;
 			per_cpu(migrate_task, src_cpu) = NULL;
 			force = 0;
-			raw_spin_unlock_irqrestore(&src_rq->lock, flags);
+			raw_spin_rq_unlock_irqrestore(src_rq, flags);
 		}
 	}
 
@@ -113,7 +113,7 @@ static inline void fillin_cluster(struct cluster_info *cinfo,
 	cinfo->cpu = cpumask_any(&cinfo->pod->possible_cpus);
 
 	for_each_cpu(cpu, &pod->possible_cpus) {
-		cpu_perf = arch_scale_cpu_capacity(NULL, cpu);
+		cpu_perf = arch_scale_cpu_capacity(cpu);
 		pr_info("cpu=%d, cpu_perf=%lu\n", cpu, cpu_perf);
 		if (cpu_perf > 0)
 			break;
@@ -191,9 +191,9 @@ void init_perf_order_domains(struct perf_domain *pd)
 
 	for_each_possible_cpu(cpu) {
 		tbl = upower_get_core_tbl(cpu);
-		if (arch_scale_cpu_capacity(NULL, cpu) != tbl->row[tbl->row_num - 1].cap) {
+		if (arch_scale_cpu_capacity(cpu) != tbl->row[tbl->row_num - 1].cap) {
 			pr_info("arch_scale_cpu_capacity(%d)=%lu, tbl->row[last_idx].cap=%llu\n",
-				cpu, arch_scale_cpu_capacity(NULL, cpu),
+				cpu, arch_scale_cpu_capacity(cpu),
 				tbl->row[tbl->row_num - 1].cap);
 			topology_set_cpu_scale(cpu, tbl->row[tbl->row_num - 1].cap);
 		}
@@ -545,7 +545,7 @@ slowest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				continue;
 
 			rq = cpu_rq(cpu);
-			raw_spin_lock_irqsave(&rq->lock, flags);
+			raw_spin_rq_lock_irqsave(rq, flags);
 
 			se = get_idle_prefer_task(cpu, this_cpu,
 				check_min_cap, &backup_task, &backup_cpu);
@@ -560,7 +560,7 @@ slowest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				*target = rq;
 			}
 
-			raw_spin_unlock_irqrestore(&rq->lock, flags);
+			raw_spin_rq_unlock_irqrestore(rq, flags);
 
 			if (selected) {
 				/* To put task out of rq lock */
@@ -617,7 +617,7 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				continue;
 
 			rq = cpu_rq(cpu);
-			raw_spin_lock_irqsave(&rq->lock, flags);
+			raw_spin_rq_lock_irqsave(rq, flags);
 
 			se = get_idle_prefer_task(cpu, this_cpu,
 				check_min_cap, &backup_task, &backup_cpu);
@@ -632,7 +632,7 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				*target = rq;
 			}
 
-			raw_spin_unlock_irqrestore(&rq->lock, flags);
+			raw_spin_rq_unlock_irqrestore(rq, flags);
 
 			if (selected) {
 				/* To put task out of rq lock */
@@ -663,7 +663,7 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				continue;
 
 			rq = cpu_rq(cpu);
-			raw_spin_lock_irqsave(&rq->lock, flags);
+			raw_spin_rq_lock_irqsave(rq, flags);
 
 			se = get_idle_prefer_task(cpu, this_cpu,
 				check_min_cap, &backup_task, &backup_cpu);
@@ -679,7 +679,7 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				*target = rq;
 			}
 
-			raw_spin_unlock_irqrestore(&rq->lock, flags);
+			raw_spin_rq_unlock_irqrestore(rq, flags);
 
 			if (selected) {
 				/* To put task out of rq lock */
@@ -715,11 +715,11 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 
 			rq = cpu_rq(cpu);
 #ifdef CONFIG_UCLAMP_TASK
-			raw_spin_lock_irqsave(&rq->lock, flags);
+			raw_spin_rq_lock_irqsave(rq, flags);
 
 			se = rq->cfs.curr;
 			if (!se) {
-				raw_spin_unlock_irqrestore(&rq->lock, flags);
+				raw_spin_rq_unlock_irqrestore(rq, flags);
 				continue;
 			}
 			if (!entity_is_task(se)) {
@@ -748,7 +748,7 @@ fastest_domain_idle_prefer_pull(int this_cpu, struct task_struct **p,
 				*target = rq;
 			}
 
-			raw_spin_unlock_irqrestore(&rq->lock, flags);
+			raw_spin_rq_unlock_irqrestore(rq, flags);
 
 			if (selected) {
 				/* To put task out of rq lock */
@@ -835,8 +835,7 @@ unsigned int aggressive_idle_pull(int this_cpu)
 	if (cpu_is_slowest(this_cpu)) {
 		slowest_domain_idle_prefer_pull(this_cpu, &p, &src_rq);
 		if (p) {
-			trace_sched_migrate(p, this_cpu, cpu_of(src_rq),
-							MIGR_IDLE_BALANCE);
+			trace_sched_migrate_task(p, this_cpu);
 			moved = migrate_runnable_task(p, this_cpu, src_rq);
 			if (moved)
 				goto done;
@@ -844,8 +843,7 @@ unsigned int aggressive_idle_pull(int this_cpu)
 	} else {
 		fastest_domain_idle_prefer_pull(this_cpu, &p, &src_rq);
 		if (p) {
-			trace_sched_migrate(p, this_cpu, cpu_of(src_rq),
-							MIGR_IDLE_BALANCE);
+			trace_sched_migrate_task(p, this_cpu);
 			moved = migrate_runnable_task(p, this_cpu, src_rq);
 			if (moved)
 				goto done;
@@ -978,7 +976,7 @@ void
 iso_detach_one_task(struct task_struct *p, struct rq *rq,
 			struct list_head *tasks)
 {
-	lockdep_assert_held(&rq->lock);
+	lockdep_assert_rq_held(rq);
 
 	p->on_rq = TASK_ON_RQ_MIGRATING;
 	deactivate_task(rq, p, 0);
@@ -989,7 +987,7 @@ void iso_attach_tasks(struct list_head *tasks, struct rq *rq)
 {
 	struct task_struct *p;
 
-	lockdep_assert_held(&rq->lock);
+	lockdep_assert_rq_held(rq);
 
 	while (!list_empty(tasks)) {
 		p = list_first_entry(tasks, struct task_struct, se.group_node);

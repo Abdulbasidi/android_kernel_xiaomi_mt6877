@@ -5,6 +5,7 @@
 
 #include <linux/cpufreq.h>
 #include "sched.h"
+#include "eas_plus.h"
 
 struct eas_data {
 	struct attribute_group *attr_group;
