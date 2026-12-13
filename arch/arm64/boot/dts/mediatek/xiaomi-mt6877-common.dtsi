@@ -215,7 +215,7 @@
 
 &goodix_fp {
 	pinctrl-names = "default", "reset_high", "reset_low", "eint_init", "spi_cs";
-	pinctrl-0 = <>;
+	pinctrl-0 = <&fingerprint_default>;
 	pinctrl-1 = <&fingerprint_reset_high>;
 	pinctrl-2 = <&fingerprint_reset_low>;
 	pinctrl-3 = <&fingerprint_eint_init>;
@@ -227,6 +227,8 @@
 };
 
 &pio {
+	fingerprint_default: state_default {
+	};
 	fingerprint_reset_high: state_reset_high {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO21__FUNC_GPIO21>;
