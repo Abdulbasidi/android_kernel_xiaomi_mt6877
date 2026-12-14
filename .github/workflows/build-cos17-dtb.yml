@@ -48,6 +48,15 @@ jobs:
             -d KUNIT \
             -d DYNAMIC_DEBUG \
             -d DYNAMIC_DEBUG_CORE \
+            -d KVM \
+            -d CONSTRUCTORS \
+            -d LIVEPATCH \
+            -d PRINTK_INDEX \
+            -d FUNCTION_ERROR_INJECTION \
+            -d MITIGATION_ITS \
+            -d DEBUG_INFO_BTF_MODULES \
+            -d ARCH_USES_CFI_TRAPS \
+            -d HAVE_STATIC_CALL_INLINE \
             -d MTK_SCHED_EXTENSION \
             -d PINCTRL_MT6795 \
             -d PINCTRL_MT7981 -d PINCTRL_MT7986 -d PINCTRL_MT8167 \
@@ -63,6 +72,11 @@ jobs:
             -e MTK_RUBY_SCHED_LB_ENHANCEMENT -e MTK_RUBY_SCHED_INTEROP \
             -e MTK_RUBY_IDLE_BALANCE_ENHANCEMENT \
             -e HYBRIDSWAP_ZRAM_FORCE_8G \
+            -e DEBUG_KERNEL -e FTRACE -e FUNCTION_TRACER -e DYNAMIC_FTRACE \
+            -e PERF_EVENTS -e UPROBE_EVENTS -e BPF_EVENTS \
+            -e TRACEPOINTS -e TRACING -e EVENT_TRACING -e TREE_SRCU \
+            -e SYSFS -e GENERIC_BUG -e KALLSYMS -e SMP \
+            -e MODULE_UNLOAD -e MODVERSIONS -e MODULES_TREE_LOOKUP \
             -e ARM64_MODULE_PLTS
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
           echo '--- effective config ---'
