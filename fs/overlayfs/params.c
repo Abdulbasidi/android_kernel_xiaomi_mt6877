@@ -295,8 +295,15 @@ static int ovl_mount_dir_check(struct fs_context *fc, const struct path *path,
 	 * not have the dentry operations set, but still be incompatible
 	 * with overlayfs.  Check explicitly to prevent post-mount
 	 * failures.
+	 *
+	 * ColorOS /data is a casefold-capable f2fs, so sb_has_encoding()
+	 * is true for every path on it even though the directories used
+	 * as overlay layers are not casefolded.  Only reject the
+	 * filesystem root, which is what this check was written for;
+	 * KernelSU needs upperdirs below /data/adb/modules.
 	 */
-	if (sb_has_encoding(path->mnt->mnt_sb))
+	if (sb_has_encoding(path->mnt->mnt_sb) &&
+	    path->dentry == path->mnt->mnt_sb->s_root)
 		return invalfc(fc, "case-insensitive capable filesystem on %s not supported", name);
 
 	if (ovl_dentry_weird(path->dentry))
