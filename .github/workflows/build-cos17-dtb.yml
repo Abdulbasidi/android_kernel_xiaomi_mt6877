@@ -10,6 +10,9 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 300
+    env:
+      # Match the proven MoonWake 2.6.1 build tuning (same SoC: 2x A78 + 6x A55).
+      KCFLAGS: "-O2 -march=armv8.2-a+crypto+fp16+dotprod -mcpu=cortex-a78 -mtune=cortex-a78"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -67,6 +70,11 @@ jobs:
             -d ARCH_USES_CFI_TRAPS \
             -d HAVE_STATIC_CALL_INLINE \
             -d MTK_SCHED_EXTENSION \
+            -d INIT_ON_ALLOC_DEFAULT_ON -d INIT_ON_FREE_DEFAULT_ON \
+            -d SLUB_DEBUG -d SLUB_DEBUG_ON -d SLUB_STATS \
+            -d KFENCE -d FORTIFY_SOURCE \
+            -d SCHEDSTATS \
+            -e CC_OPTIMIZE_FOR_PERFORMANCE -d CC_OPTIMIZE_FOR_SIZE \
             -d PINCTRL_MT6795 \
             -d PINCTRL_MT7981 -d PINCTRL_MT7986 -d PINCTRL_MT8167 \
             -d PINCTRL_MT8186 -d PINCTRL_MT8188 -d PINCTRL_MT8192 \
@@ -87,7 +95,16 @@ jobs:
             -e SYSFS -e GENERIC_BUG -e KALLSYMS -e SMP \
             -e MODULE_UNLOAD -e MODVERSIONS -e MODULES_TREE_LOOKUP \
             -e ARM64_MODULE_PLTS
+          scripts/config --file out/.config --set-val UCLAMP_BUCKETS_COUNT 5
+          scripts/config --file out/.config -e HZ_300 -d HZ_250 -d HZ_100
           make -j"$(nproc)" O=out ARCH=arm64 LLVM=1 olddefconfig
+          echo '--- performance config (must match MoonWake 2.6.1) ---'
+          grep -E '^CONFIG_(INIT_ON_ALLOC_DEFAULT_ON|SLUB_DEBUG|KFENCE|SCHEDSTATS|FORTIFY_SOURCE|HZ_300|HZ=|UCLAMP_BUCKETS_COUNT|CC_OPTIMIZE)' out/.config || true
+          grep -q '# CONFIG_INIT_ON_ALLOC_DEFAULT_ON is not set' out/.config || { echo 'FATAL: init_on_alloc must be off (kills boot decode)'; exit 1; }
+          grep -q '# CONFIG_SLUB_DEBUG is not set' out/.config || { echo 'FATAL: SLUB_DEBUG must be off'; exit 1; }
+          grep -q '# CONFIG_KFENCE is not set' out/.config || { echo 'FATAL: KFENCE must be off'; exit 1; }
+          grep -q '# CONFIG_SCHEDSTATS is not set' out/.config || { echo 'FATAL: SCHEDSTATS must be off'; exit 1; }
+          grep -q '^CONFIG_HZ_300=y' out/.config || { echo 'FATAL: HZ_300 expected'; exit 1; }
           echo '--- effective config ---'
           grep -E '^CONFIG_(LTO|LTO_CLANG|LTO_CLANG_THIN|LTO_NONE|RELOCATABLE|RANDOMIZE_BASE|SHADOW_CALL_STACK|CFI_CLANG|DEBUG_INFO|DEBUG_INFO_NONE|ARM64_MODULE_PLTS|KERNEL_GZIP)=' out/.config || true
           grep -q '^CONFIG_LTO_CLANG_THIN=y' out/.config || { echo 'FATAL: LTO_CLANG_THIN is not enabled'; exit 1; }
