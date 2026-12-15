@@ -72,7 +72,7 @@ jobs:
             -d MTK_SCHED_EXTENSION \
             -d INIT_ON_ALLOC_DEFAULT_ON -d INIT_ON_FREE_DEFAULT_ON \
             -d SLUB_DEBUG -d SLUB_DEBUG_ON -d SLUB_STATS \
-            -d KFENCE -d FORTIFY_SOURCE \
+            -d KFENCE -e FORTIFY_SOURCE \
             -d SCHEDSTATS \
             -e CC_OPTIMIZE_FOR_PERFORMANCE -d CC_OPTIMIZE_FOR_SIZE \
             -d PINCTRL_MT6795 \
