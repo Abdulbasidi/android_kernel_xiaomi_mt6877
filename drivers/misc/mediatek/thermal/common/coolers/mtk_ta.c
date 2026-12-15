@@ -371,6 +371,10 @@ int wakeup_ta_algo(int flow_state)
 	tsta_dprintk("[%s]g_tad_pid=%d, state=%d\n", __func__, g_tad_pid,
 								flow_state);
 
+	/* No user-space TA daemon is running on this port: nothing to notify. */
+	if (g_tad_pid == 0)
+		return 0;
+
 	/*Avoid print log too much*/
 	if (g_ta_counter >= 3) {
 		g_ta_counter = 0;
